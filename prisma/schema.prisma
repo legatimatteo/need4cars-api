@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Car {
+  id          Int      @id @default(autoincrement())
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @updatedAt @db.Timestamptz(6)
+  plate       String   @unique @db.VarChar(255)
+  description String?  @db.VarChar(255)
+
+  // Relazione many-to-many con Attendee
+  AttendeesCars AttendeesCars[]
+
+  // Relazione con EventAttendee (auto utilizzata per l'evento)
+  EventAttendee Subscription[]
+}
+
+model Attendee {
+  id         Int      @id @default(autoincrement())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+  firstname  String   @db.VarChar(255)
+  lastname   String?  @db.VarChar(255)
+  email      String   @unique @db.VarChar(255)
+  phone      String   @unique @db.VarChar(50)
+
+  // Relazione many-to-many con Car
+  AttendeesCars AttendeesCars[]
+
+  // Relazione many-to-many con Event
+  EventAttendee Subscription[]
+}
+
+model Event {
+  id                    Int       @id @default(autoincrement())
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @updatedAt @db.Timestamptz(6)
+  title                 String    @unique @db.VarChar(255)
+  location              String    @db.VarChar(255)
+  location_description  String?   @db.VarChar()
+  start_date_time       DateTime  @db.Timestamptz(6)
+  end_date_time         DateTime  @db.Timestamptz(6)
+  registration_open_at  DateTime  @default(now()) @db.Timestamptz(6)
+  registration_close_at DateTime? @db.Timestamptz(6)
+  max_attendees         Int       @default(0)
+  payment_information   String?   @db.VarChar()
+
+  // Relazione many-to-many con Attendee
+  EventAttendee Subscription[]
+
+  // Relazione one-to-many con Package
+  Packages Package[]
+}
+
+model Package {
+  id          Int      @id @default(autoincrement())
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @updatedAt @db.Timestamptz(6)
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  price       Decimal  @db.Decimal(10, 2)
+
+  // Relazione many-to-one con Event
+  event_id Int
+  Event    Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  // Relazione one-to-many con EventAttendee
+  EventAttendee Subscription[]
+}
+
+// Tabella di join per la relazione many-to-many tra Attendee e Car
+model AttendeesCars {
+  id         Int      @id @default(autoincrement())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+
+  attendee_id Int
+  car_id      Int
+
+  // Relazioni
+  Attendee Attendee @relation(fields: [attendee_id], references: [id], onDelete: Cascade)
+  Car      Car      @relation(fields: [car_id], references: [id], onDelete: Cascade)
+
+  // Indice composito per evitare duplicati
+  @@unique([attendee_id, car_id])
+  @@map("attendees_cars")
+}
+
+// Tabella di join per la relazione many-to-many tra Attendee e Event
+// Include l'auto utilizzata e il pacchetto scelto per quello specifico evento
+model Subscription {
+  id         Int      @id @default(autoincrement())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+
+  subscription_hash String? @db.VarChar(255)
+  attendee_id       Int
+  event_id          Int
+  car_id            Int // Auto utilizzata per questo evento
+  package_id        Int // Pacchetto scelto per questo evento
+
+  // Campi aggiuntivi
+  registered_at DateTime @default(now()) @db.Timestamptz(6)
+  status        String   @default("registered") @db.VarChar(50) // "registered", "attended", "cancelled"
+  notes         String?  @db.Text
+
+  // Relazioni
+  Attendee Attendee @relation(fields: [attendee_id], references: [id], onDelete: Cascade)
+  Event    Event    @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  Car      Car      @relation(fields: [car_id], references: [id], onDelete: Cascade)
+  Package  Package  @relation(fields: [package_id], references: [id], onDelete: Cascade)
+
+  // Indice composito per evitare duplicati
+  @@unique([attendee_id, event_id, car_id])
+}

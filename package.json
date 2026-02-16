@@ -1,0 +1,41 @@
+{
+  "name": "need4cars-api",
+  "version": "1.0.0",
+  "description": "Prisma API",
+  "main": "./api/index.ts",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "prisma migrate deploy && prisma generate",
+    "run": "node ./api/index.ts",
+    "dev": "nodemon ./api/index.ts",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "prisma generate && prisma migrate deploy"
+  },
+  "author": "matteo.legati@bit-relay.com",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.12.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "handlebars": "^4.7.8",
+    "nodemailer": "^7.0.5",
+    "prisma": "^6.12.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/dotenv": "^6.1.1",
+    "@types/express": "^5.0.3",
+    "@types/handlebars": "^4.0.40",
+    "@types/node": "^24.0.14",
+    "@types/nodemailer": "^6.4.17",
+    "@types/qrcode": "^1.5.5",
+    "@vercel/node": "^3.0.0",
+    "nodemon": "^3.1.10",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  }
+}
